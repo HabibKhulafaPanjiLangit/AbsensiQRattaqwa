@@ -9,6 +9,7 @@ let scanning = false;
 let qrPoll;
 let lastQrToken;
 let qrLoading = false;
+let dashboardRefreshPending = false;
 let pendingParticipants = [];
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
@@ -113,6 +114,7 @@ async function renderAdmin() {
   closeCamera();
   if (qrPoll) clearInterval(qrPoll);
   lastQrToken = null;
+  dashboardRefreshPending = false;
   document.querySelector('#dashboard-title').textContent = 'Dashboard admin';
   document.querySelector('#dashboard-subtitle').textContent = 'Kelola panitia, QR aktif, dan rekap kehadiran.';
   dashboardContent.innerHTML = `
@@ -179,14 +181,24 @@ async function loadQr() {
   try {
     const query = lastQrToken ? `?since=${encodeURIComponent(lastQrToken)}` : '';
     const result = await api(`/api/admin/qr${query}`);
-    if (!result.changed) return;
-    lastQrToken = result.token;
-    const target = document.querySelector('#qr-area');
-    if (target) {
-      target.innerHTML = `<img src="${result.image}" alt="QR absensi aktif"><span class="qr-wait">Aktif sejak ${new Date(result.generatedAt).toLocaleTimeString('id-ID')}</span>`;
+    if (result.changed) {
+      const previousToken = lastQrToken;
+      lastQrToken = result.token;
+      const target = document.querySelector('#qr-area');
+      if (target) {
+        target.innerHTML = `<img src="${result.image}" alt="QR absensi aktif"><span class="qr-wait">Aktif sejak ${new Date(result.generatedAt).toLocaleTimeString('id-ID')}</span>`;
+      }
+      if (previousToken) dashboardRefreshPending = true;
     }
-    const status = document.querySelector('#qr-update-status');
-    if (status) status.textContent = 'QR aktif · pembaruan otomatis saat absensi berhasil.';
+    if (dashboardRefreshPending) {
+      await Promise.all([loadAdminSummary(), loadParticipants(), loadRecords()]);
+      dashboardRefreshPending = false;
+      const status = document.querySelector('#qr-update-status');
+      if (status) status.textContent = 'QR aktif · rekap kehadiran terbaru sudah diperbarui.';
+    } else if (result.changed) {
+      const status = document.querySelector('#qr-update-status');
+      if (status) status.textContent = 'QR aktif · pembaruan otomatis saat absensi berhasil.';
+    }
   } finally {
     qrLoading = false;
   }
