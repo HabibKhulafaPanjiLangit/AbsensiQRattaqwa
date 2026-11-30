@@ -88,6 +88,15 @@ const localDate = (date = now()) => {
   }).formatToParts(date).map((part) => [part.type, part.value]));
   return `${parts.year}-${parts.month}-${parts.day}`;
 };
+const createPdfBuffer = (PDFDocument, options, render) => new Promise((resolve, reject) => {
+  const document = new PDFDocument(options);
+  const chunks = [];
+  document.on('data', (chunk) => chunks.push(chunk));
+  document.once('end', () => resolve(Buffer.concat(chunks)));
+  document.once('error', reject);
+  render(document);
+  document.end();
+});
 const hashSecret = (secret, salt) => crypto.scryptSync(secret, salt, 64).toString('hex');
 const safeEqual = (first, second) => {
   const firstBuffer = Buffer.from(first, 'hex');
@@ -307,100 +316,98 @@ app.get('/api/admin/participants', requireRole('admin'), async (request, respons
   })));
 });
 
-app.get('/api/admin/participants/credentials.pdf', requireRole('admin'), async (request, response, next) => {
+app.get('/api/admin/participants/credentials.pdf', requireRole('admin'), async (request, response) => {
   const PDFDocument = require('pdfkit');
   const participants = await database.all(`
     SELECT name, division, username, must_change_password
     FROM participants
     ORDER BY LOWER(name)
   `);
-  const document = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
-  document.on('error', (error) => {
-    if (response.headersSent) response.destroy(error);
-    else next(error);
+  const margin = 36;
+  const file = await createPdfBuffer(PDFDocument, {
+    size: 'A4',
+    layout: 'landscape',
+    margin
+  }, (document) => {
+    const tableWidth = document.page.width - (margin * 2);
+    const columns = [
+      { title: 'Nama panitia', fraction: .22 },
+      { title: 'Divisi', fraction: .17 },
+      { title: 'Username', fraction: .18 },
+      { title: 'Password awal', fraction: .18 },
+      { title: 'Status password', fraction: .25 }
+    ];
+    const columnWidths = columns.map((column) => tableWidth * column.fraction);
+
+    document.font('Helvetica-Bold').fontSize(18).fillColor('#155f49').text('Daftar Akun Panitia');
+    document.font('Helvetica').fontSize(10).fillColor('#20392e')
+      .text('At-Taqwa Muhammadiyah Jawa Tengah');
+    document.moveDown(.4);
+    document.fontSize(9).fillColor('#53645b')
+      .text(`Password awal: ${initialParticipantPassword}. Panitia wajib menggantinya setelah login pertama.`);
+    document.text('Password yang sudah diganti tidak dapat dipulihkan dan tidak ditampilkan dalam PDF.');
+    document.text('Simpan PDF ini dengan aman dan bagikan hanya kepada panitia yang bersangkutan.');
+
+    let y = document.y + 16;
+    const drawTableHeader = () => {
+      document.rect(margin, y, tableWidth, 26).fill('#e7f2e9');
+      let x = margin;
+      columns.forEach((column, index) => {
+        document.font('Helvetica-Bold').fontSize(9).fillColor('#155f49')
+          .text(column.title, x + 8, y + 8, { width: columnWidths[index] - 16 });
+        x += columnWidths[index];
+      });
+      y += 26;
+    };
+    drawTableHeader();
+
+    if (!participants.length) {
+      document.font('Helvetica').fontSize(10).fillColor('#718177')
+        .text('Belum ada data panitia.', margin, y + 10);
+      return;
+    }
+
+    const rowHeight = 42;
+    participants.forEach((participant, index) => {
+      if (y + rowHeight > document.page.height - margin) {
+        document.addPage();
+        document.font('Helvetica-Bold').fontSize(12).fillColor('#155f49')
+          .text('Daftar Akun Panitia - Lanjutan', margin, margin);
+        y = document.y + 12;
+        drawTableHeader();
+      }
+
+      const requiresPasswordChange = Boolean(participant.must_change_password);
+      const values = [
+        participant.name,
+        participant.division,
+        participant.username,
+        requiresPasswordChange ? initialParticipantPassword : 'Tidak tersedia',
+        requiresPasswordChange ? 'Wajib ganti setelah login' : 'Sudah diganti'
+      ];
+      document.rect(margin, y, tableWidth, rowHeight)
+        .fill(index % 2 ? '#f7faf7' : '#ffffff');
+      document.moveTo(margin, y + rowHeight).lineTo(margin + tableWidth, y + rowHeight)
+        .lineWidth(.5).strokeColor('#e3ebe3').stroke();
+      let x = margin;
+      values.forEach((value, cellIndex) => {
+        document.font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
+          .fontSize(9).fillColor('#20392e')
+          .text(String(value), x + 8, y + 8, {
+            width: columnWidths[cellIndex] - 16,
+            height: rowHeight - 12,
+            ellipsis: true
+          });
+        x += columnWidths[cellIndex];
+      });
+      y += rowHeight;
+    });
   });
+
   response.setHeader('Cache-Control', 'private, no-store');
   response.setHeader('Content-Type', 'application/pdf');
   response.setHeader('Content-Disposition', `attachment; filename="akun-panitia-at-taqwa-${localDate()}.pdf"`);
-  document.pipe(response);
-
-  const margin = 36;
-  const tableWidth = document.page.width - (margin * 2);
-  const columns = [
-    { title: 'Nama panitia', fraction: .22 },
-    { title: 'Divisi', fraction: .17 },
-    { title: 'Username', fraction: .18 },
-    { title: 'Password awal', fraction: .18 },
-    { title: 'Status password', fraction: .25 }
-  ];
-  const columnWidths = columns.map((column) => tableWidth * column.fraction);
-
-  document.font('Helvetica-Bold').fontSize(18).fillColor('#155f49').text('Daftar Akun Panitia');
-  document.font('Helvetica').fontSize(10).fillColor('#20392e')
-    .text('At-Taqwa Muhammadiyah Jawa Tengah');
-  document.moveDown(.4);
-  document.fontSize(9).fillColor('#53645b')
-    .text(`Password awal: ${initialParticipantPassword}. Panitia wajib menggantinya setelah login pertama.`);
-  document.text('Password yang sudah diganti tidak dapat dipulihkan dan tidak ditampilkan dalam PDF.');
-  document.text('Simpan PDF ini dengan aman dan bagikan hanya kepada panitia yang bersangkutan.');
-
-  let y = document.y + 16;
-  const drawTableHeader = () => {
-    document.rect(margin, y, tableWidth, 26).fill('#e7f2e9');
-    let x = margin;
-    columns.forEach((column, index) => {
-      document.font('Helvetica-Bold').fontSize(9).fillColor('#155f49')
-        .text(column.title, x + 8, y + 8, { width: columnWidths[index] - 16 });
-      x += columnWidths[index];
-    });
-    y += 26;
-  };
-  drawTableHeader();
-
-  if (!participants.length) {
-    document.font('Helvetica').fontSize(10).fillColor('#718177')
-      .text('Belum ada data panitia.', margin, y + 10);
-    document.end();
-    return;
-  }
-
-  const rowHeight = 42;
-  participants.forEach((participant, index) => {
-    if (y + rowHeight > document.page.height - margin) {
-      document.addPage();
-      document.font('Helvetica-Bold').fontSize(12).fillColor('#155f49')
-        .text('Daftar Akun Panitia - Lanjutan', margin, margin);
-      y = document.y + 12;
-      drawTableHeader();
-    }
-
-    const requiresPasswordChange = Boolean(participant.must_change_password);
-    const values = [
-      participant.name,
-      participant.division,
-      participant.username,
-      requiresPasswordChange ? initialParticipantPassword : 'Tidak tersedia',
-      requiresPasswordChange ? 'Wajib ganti setelah login' : 'Sudah diganti'
-    ];
-    document.rect(margin, y, tableWidth, rowHeight)
-      .fill(index % 2 ? '#f7faf7' : '#ffffff');
-    document.moveTo(margin, y + rowHeight).lineTo(margin + tableWidth, y + rowHeight)
-      .lineWidth(.5).strokeColor('#e3ebe3').stroke();
-    let x = margin;
-    values.forEach((value, cellIndex) => {
-      document.font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
-        .fontSize(9).fillColor('#20392e')
-        .text(String(value), x + 8, y + 8, {
-          width: columnWidths[cellIndex] - 16,
-          height: rowHeight - 12,
-          ellipsis: true
-        });
-      x += columnWidths[cellIndex];
-    });
-    y += rowHeight;
-  });
-
-  document.end();
+  response.end(file);
 });
 
 app.post('/api/admin/participants', requireRole('admin'), async (request, response) => {
@@ -533,7 +540,7 @@ app.get('/api/admin/records', requireRole('admin'), async (request, response) =>
   response.json(await buildAttendanceReport(period));
 });
 
-app.get('/api/admin/records/export.pdf', requireRole('admin'), async (request, response, next) => {
+app.get('/api/admin/records/export.pdf', requireRole('admin'), async (request, response) => {
   const period = String(request.query.period || '');
   if (!['week', 'month'].includes(period)) {
     return response.status(400).json({ error: 'Ekspor hanya tersedia untuk rekap mingguan atau bulanan.' });
@@ -542,120 +549,119 @@ app.get('/api/admin/records/export.pdf', requireRole('admin'), async (request, r
   const report = await buildAttendanceReport(period);
   const PDFDocument = require('pdfkit');
   const periodLabel = period === 'week' ? 'Mingguan' : 'Bulanan';
-  const document = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
-  document.on('error', (error) => {
-    if (response.headersSent) response.destroy(error);
-    else next(error);
+  const margin = 36;
+  const file = await createPdfBuffer(PDFDocument, {
+    size: 'A4',
+    layout: 'landscape',
+    margin
+  }, (document) => {
+    const tableWidth = document.page.width - (margin * 2);
+    const pageBottom = document.page.height - margin;
+    let y;
+
+    document.font('Helvetica-Bold').fontSize(18).fillColor('#155f49')
+      .text(`Rekap Absensi ${periodLabel}`);
+    document.font('Helvetica').fontSize(10).fillColor('#20392e')
+      .text('At-Taqwa Muhammadiyah Jawa Tengah');
+    document.fontSize(9).fillColor('#53645b')
+      .text(`Periode: ${report.start} s.d. ${report.end}`);
+    document.text(`Jumlah panitia: ${report.total} · Persentase kehadiran: ${report.percentage}%`);
+    y = document.y + 16;
+
+    const drawTable = (title, columns, rows) => {
+      const columnWidths = columns.map((column) => tableWidth * column.fraction);
+      const headerHeight = 26;
+      const rowHeight = 34;
+      const drawHeader = () => {
+        document.rect(margin, y, tableWidth, headerHeight).fill('#e7f2e9');
+        let x = margin;
+        columns.forEach((column, index) => {
+          document.font('Helvetica-Bold').fontSize(9).fillColor('#155f49')
+            .text(column.title, x + 8, y + 8, { width: columnWidths[index] - 16 });
+          x += columnWidths[index];
+        });
+        y += headerHeight;
+      };
+      const drawSectionTitle = (text) => {
+        document.font('Helvetica-Bold').fontSize(12).fillColor('#155f49')
+          .text(text, margin, y);
+        y = document.y + 8;
+      };
+
+      if (y + 42 > pageBottom) {
+        document.addPage();
+        y = margin;
+      }
+      drawSectionTitle(title);
+      drawHeader();
+
+      const tableRows = rows.length ? rows : [['Belum ada data.', ...columns.slice(1).map(() => '')]];
+      tableRows.forEach((values, rowIndex) => {
+        if (y + rowHeight > pageBottom) {
+          document.addPage();
+          y = margin;
+          drawSectionTitle(`${title} - Lanjutan`);
+          drawHeader();
+        }
+
+        document.rect(margin, y, tableWidth, rowHeight)
+          .fill(rowIndex % 2 ? '#f7faf7' : '#ffffff');
+        document.moveTo(margin, y + rowHeight).lineTo(margin + tableWidth, y + rowHeight)
+          .lineWidth(.5).strokeColor('#e3ebe3').stroke();
+        let x = margin;
+        values.forEach((value, cellIndex) => {
+          document.font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
+            .fontSize(9).fillColor('#20392e')
+            .text(String(value), x + 8, y + 8, {
+              width: columnWidths[cellIndex] - 16,
+              height: rowHeight - 12,
+              ellipsis: true
+            });
+          x += columnWidths[cellIndex];
+        });
+        y += rowHeight;
+      });
+      y += 16;
+    };
+
+    drawTable('Jumlah hadir per panitia', [
+      { title: 'Nama panitia', fraction: .28 },
+      { title: 'Username', fraction: .22 },
+      { title: 'Divisi', fraction: .28 },
+      { title: 'Jumlah hadir', fraction: .22 }
+    ], report.participantTotals.map((participant) => [
+      participant.name,
+      participant.username,
+      participant.division,
+      `${participant.attendance_count} kali`
+    ]));
+
+    drawTable('Detail absensi', [
+      { title: 'Nama panitia', fraction: .25 },
+      { title: 'Username', fraction: .2 },
+      { title: 'Divisi', fraction: .25 },
+      { title: 'Tanggal', fraction: .17 },
+      { title: 'Waktu', fraction: .13 }
+    ], report.rows.map((row) => [
+      row.name,
+      row.username,
+      row.division,
+      row.attendance_date,
+      new Date(row.created_at).toLocaleTimeString('id-ID', {
+        timeZone: applicationTimeZone,
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    ]));
   });
+
   response.setHeader('Cache-Control', 'private, no-store');
   response.setHeader('Content-Type', 'application/pdf');
   response.setHeader(
     'Content-Disposition',
     `attachment; filename="rekap-absensi-${period}-${report.start}-${report.end}.pdf"`
   );
-  document.pipe(response);
-
-  const margin = 36;
-  const tableWidth = document.page.width - (margin * 2);
-  const pageBottom = document.page.height - margin;
-  let y;
-
-  document.font('Helvetica-Bold').fontSize(18).fillColor('#155f49')
-    .text(`Rekap Absensi ${periodLabel}`);
-  document.font('Helvetica').fontSize(10).fillColor('#20392e')
-    .text('At-Taqwa Muhammadiyah Jawa Tengah');
-  document.fontSize(9).fillColor('#53645b')
-    .text(`Periode: ${report.start} s.d. ${report.end}`);
-  document.text(`Jumlah panitia: ${report.total} · Persentase kehadiran: ${report.percentage}%`);
-  y = document.y + 16;
-
-  const drawTable = (title, columns, rows) => {
-    const columnWidths = columns.map((column) => tableWidth * column.fraction);
-    const headerHeight = 26;
-    const rowHeight = 34;
-    const drawHeader = () => {
-      document.rect(margin, y, tableWidth, headerHeight).fill('#e7f2e9');
-      let x = margin;
-      columns.forEach((column, index) => {
-        document.font('Helvetica-Bold').fontSize(9).fillColor('#155f49')
-          .text(column.title, x + 8, y + 8, { width: columnWidths[index] - 16 });
-        x += columnWidths[index];
-      });
-      y += headerHeight;
-    };
-    const drawSectionTitle = (text) => {
-      document.font('Helvetica-Bold').fontSize(12).fillColor('#155f49')
-        .text(text, margin, y);
-      y = document.y + 8;
-    };
-
-    if (y + 42 > pageBottom) {
-      document.addPage();
-      y = margin;
-    }
-    drawSectionTitle(title);
-    drawHeader();
-
-    const tableRows = rows.length ? rows : [['Belum ada data.', ...columns.slice(1).map(() => '')]];
-    tableRows.forEach((values, rowIndex) => {
-      if (y + rowHeight > pageBottom) {
-        document.addPage();
-        y = margin;
-        drawSectionTitle(`${title} - Lanjutan`);
-        drawHeader();
-      }
-
-      document.rect(margin, y, tableWidth, rowHeight)
-        .fill(rowIndex % 2 ? '#f7faf7' : '#ffffff');
-      document.moveTo(margin, y + rowHeight).lineTo(margin + tableWidth, y + rowHeight)
-        .lineWidth(.5).strokeColor('#e3ebe3').stroke();
-      let x = margin;
-      values.forEach((value, cellIndex) => {
-        document.font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
-          .fontSize(9).fillColor('#20392e')
-          .text(String(value), x + 8, y + 8, {
-            width: columnWidths[cellIndex] - 16,
-            height: rowHeight - 12,
-            ellipsis: true
-          });
-        x += columnWidths[cellIndex];
-      });
-      y += rowHeight;
-    });
-    y += 16;
-  };
-
-  drawTable('Jumlah hadir per panitia', [
-    { title: 'Nama panitia', fraction: .28 },
-    { title: 'Username', fraction: .22 },
-    { title: 'Divisi', fraction: .28 },
-    { title: 'Jumlah hadir', fraction: .22 }
-  ], report.participantTotals.map((participant) => [
-    participant.name,
-    participant.username,
-    participant.division,
-    `${participant.attendance_count} kali`
-  ]));
-
-  drawTable('Detail absensi', [
-    { title: 'Nama panitia', fraction: .25 },
-    { title: 'Username', fraction: .2 },
-    { title: 'Divisi', fraction: .25 },
-    { title: 'Tanggal', fraction: .17 },
-    { title: 'Waktu', fraction: .13 }
-  ], report.rows.map((row) => [
-    row.name,
-    row.username,
-    row.division,
-    row.attendance_date,
-    new Date(row.created_at).toLocaleTimeString('id-ID', {
-      timeZone: applicationTimeZone,
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  ]));
-
-  document.end();
+  response.end(file);
 });
 
 app.get('/api/admin/records/export.xlsx', requireRole('admin'), async (request, response) => {
