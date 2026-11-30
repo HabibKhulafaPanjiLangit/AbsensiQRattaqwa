@@ -179,7 +179,9 @@ td { padding: 12px 8px; border-bottom: 1px solid #f0f2f0; }
 .attendance-success { padding: 20px; color: #287c4b; background: #edf7f0; border-radius: 12px; font-size: 13px; line-height: 1.7; }
 .empty { padding: 23px 10px; color: var(--muted); text-align: center; font-size: 11px; }
 footer { margin-top: auto; padding: 20px 0 3px; color: #819087; text-align: center; font-size: 10px; }
-footer span { color: var(--gold); padding: 0 5px; }
+footer .footer-brand span { color: var(--gold); padding: 0 5px; }
+.footer-credit { margin: 6px 0 0; color: #89958e; font-size: 10px; line-height: 1.55; }
+.footer-credit span { display: block; }
 
 @media (max-width: 760px) {
   .shell { padding: 20px 18px 14px; }
