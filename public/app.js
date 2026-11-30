@@ -120,19 +120,12 @@ async function renderAdmin() {
   dashboardContent.innerHTML = `
     <div class="stats" id="admin-stats"></div>
     <div class="admin-grid">
-      <div>
+      <div class="admin-column">
         <section class="panel">
           <h2>QR absensi aktif</h2>
           <p>QR hanya dapat digunakan sekali. QR terbaru akan muncul otomatis setelah panitia berhasil absen.</p>
           <div class="qr-area" id="qr-area"><span class="qr-wait">Memuat QR absensi…</span></div>
           <p id="qr-update-status" class="muted" aria-live="polite">Memeriksa QR terbaru otomatis…</p>
-        </section>
-      </div>
-      <div>
-        <section class="panel">
-          <div class="toolbar"><div><h2>Daftar panitia</h2><p>Data panitia dan total absensi.</p></div><div class="panel-actions"><a class="button outline small" href="/api/admin/participants/credentials.pdf" download>Unduh kredensial PDF</a><button id="delete-all" class="button danger small">Hapus semua data</button></div></div>
-          <div class="table-wrap" id="participant-table"></div>
-          <p>PDF memuat username dan password awal <strong>attaqwajateng</strong> untuk akun yang belum menggantinya. Password wajib diganti setelah login pertama; password yang sudah diganti tidak dapat dipulihkan.</p>
         </section>
         <section class="panel">
           <h2>Rekap absensi</h2><p>Ringkasan kehadiran harian, mingguan, atau bulanan.</p>
@@ -149,21 +142,29 @@ async function renderAdmin() {
           <div class="table-wrap" id="record-table"></div>
         </section>
       </div>
+      <div class="admin-column">
+        <section class="panel">
+          <div class="toolbar"><div><h2>Daftar panitia</h2><p>Data panitia dan total absensi.</p></div><div class="panel-actions"><a class="button outline small" href="/api/admin/participants/credentials.pdf" download>Unduh kredensial PDF</a><button id="delete-all" class="button danger small">Hapus semua data</button></div></div>
+          <div class="table-wrap" id="participant-table"></div>
+          <p>PDF memuat username dan password awal <strong>attaqwajateng</strong> untuk akun yang belum menggantinya. Password wajib diganti setelah login pertama; password yang sudah diganti tidak dapat dipulihkan.</p>
+        </section>
+        <section class="panel participant-panel">
+          <h2>Tambah data panitia</h2>
+          <p>Isi nama dan divisi pada kotak terpisah. Tambahkan panitia ke daftar, lalu simpan semuanya sekaligus.</p>
+          <form id="participant-entry-form" class="participant-entry">
+            <label>Nama panitia<input name="name" maxlength="100" required></label>
+            <label>Divisi<input name="division" maxlength="80" required placeholder="Contoh: Konsumsi"></label>
+            <button class="button outline" type="submit">Tambah ke daftar</button>
+          </form>
+          <div class="pending-heading"><strong>Daftar yang akan disimpan</strong><span id="pending-count">0 panitia</span></div>
+          <div id="pending-participants" class="pending-list"></div>
+          <button id="save-participants" class="button primary full" type="button" disabled>Simpan semua panitia</button>
+          <p>Password awal semua akun: <strong>attaqwajateng</strong>. Panitia wajib menggantinya saat login pertama.</p>
+          <div class="message" id="participant-message" role="status"></div>
+        </section>
+      </div>
     </div>
-    <section class="panel participant-panel">
-      <h2>Tambah data panitia</h2>
-      <p>Isi nama dan divisi pada kotak terpisah. Tambahkan panitia ke daftar, lalu simpan semuanya sekaligus.</p>
-      <form id="participant-entry-form" class="participant-entry">
-        <label>Nama panitia<input name="name" maxlength="100" required></label>
-        <label>Divisi<input name="division" maxlength="80" required placeholder="Contoh: Konsumsi"></label>
-        <button class="button outline" type="submit">Tambah ke daftar</button>
-      </form>
-      <div class="pending-heading"><strong>Daftar yang akan disimpan</strong><span id="pending-count">0 panitia</span></div>
-      <div id="pending-participants" class="pending-list"></div>
-      <button id="save-participants" class="button primary full" type="button" disabled>Simpan semua panitia</button>
-      <p>Password awal semua akun: <strong>attaqwajateng</strong>. Panitia wajib menggantinya saat login pertama.</p>
-      <div class="message" id="participant-message" role="status"></div>
-    </section>`;
+    `;
   document.querySelector('#participant-entry-form').addEventListener('submit', addPendingParticipant);
   document.querySelector('#save-participants').addEventListener('click', savePendingParticipants);
   document.querySelector('#delete-all').addEventListener('click', deleteAllData);
