@@ -226,6 +226,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .stat-card { position: relative; min-height: 102px; padding: 18px 20px; overflow: hidden; }
 .stat-card::before { position: absolute; top: 11px; right: 14px; width: 28px; height: 34px; background: url('/mascot.svg') center / contain no-repeat; content: ''; opacity: .72; }
 .stat-card span { display: block; max-width: calc(100% - 30px); color: var(--muted); font-size: 11px; line-height: 1.5; }
+.stat-card small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.35; }
 .stat-card strong { display: block; margin-top: 9px; color: var(--green); font-size: 28px; font-weight: 650; letter-spacing: -.5px; }
 .admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 20px; }
 .admin-column { min-width: 0; }
@@ -238,7 +239,7 @@ textarea { resize: vertical; line-height: 1.7; }
 .qr-refresh { width: 100%; }
 .participant-panel { width: 100%; }
 .participant-entry { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 190px; align-items: end; gap: 18px; }
-.participant-entry label { min-width: 0; margin: 8px 0; }
+.participant-entry label { min-width: 0; margin: 8px 0 0; }
 .participant-entry input { padding: 10px; }
 .pending-heading { display: flex; justify-content: space-between; gap: 8px; margin: 20px 0 9px; color: var(--ink); font-size: 11px; }
 .pending-heading span { color: var(--muted); font-weight: 400; }
@@ -325,6 +326,8 @@ footer { padding-top: 15px; }
 @media (max-width: 680px) {
   .shell { padding: 18px 22px 14px; }
   .auth-layout { grid-template-columns: 1fr; gap: 22px; padding: 27px 0 30px; }
+  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card:last-child { grid-column: 1 / -1; }
   .intro { max-width: 540px; }
   .intro h1 { margin: 12px 0; font-size: clamp(34px, 8vw, 42px); }
   .intro-copy { max-width: 440px; font-size: 13px; }
@@ -368,10 +371,11 @@ footer { padding-top: 15px; }
   .auth-card { padding: 20px 18px; border-radius: 15px; }
   .auth-form { padding-top: 20px; }
   .auth-form h2 { font-size: 21px; }
-  .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
-  .stat-card { min-height: 84px; padding: 14px; }
-  .stat-card:last-child { grid-column: 1 / -1; }
-  .stat-card strong { margin-top: 6px; font-size: 24px; }
+  .stat-card { display: flex; min-height: 94px; flex-direction: column; padding: 13px 14px; border-radius: 14px; }
+  .stat-card::before { display: none; }
+  .stat-card span { max-width: 100%; font-size: 10px; line-height: 1.35; }
+  .stat-card small { font-size: 9px; }
+  .stat-card strong { margin-top: auto; padding-top: 6px; font-size: 23px; line-height: 1.1; }
   .dashboard-head { align-items: flex-start; gap: 10px; }
   .dashboard-head h1 { font-size: 23px; }
   .dashboard-head .button { flex: 0 0 auto; padding: 9px 11px; }

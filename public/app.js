@@ -216,7 +216,7 @@ async function loadAdminSummary() {
   const summary = await api('/api/admin/summary');
   document.querySelector('#admin-stats').innerHTML = `
     <div class="stat-card"><span>Panitia terdaftar</span><strong>${summary.total}</strong></div>
-    <div class="stat-card"><span>Hadir hari ini · ${escapeHtml(summary.date)}</span><strong>${summary.present}</strong></div>
+    <div class="stat-card"><span>Hadir hari ini</span><small>${escapeHtml(summary.date)}</small><strong>${summary.present}</strong></div>
     <div class="stat-card"><span>Persentase kehadiran hari ini</span><strong>${summary.percentage}%</strong></div>`;
 }
 
@@ -429,7 +429,7 @@ async function renderParticipant() {
     <div class="stats">
       <div class="stat-card"><span>Total hari hadir</span><strong>${summary.attendedDays}</strong></div>
       <div class="stat-card"><span>Persentase kehadiran</span><strong>${summary.percentage}%</strong></div>
-      <div class="stat-card"><span>Status hari ini · ${escapeHtml(summary.today)}</span><strong>${summary.hasAttendedToday ? 'Hadir' : 'Belum'}</strong></div>
+      <div class="stat-card"><span>Status hari ini</span><small>${escapeHtml(summary.today)}</small><strong>${summary.hasAttendedToday ? 'Hadir' : 'Belum'}</strong></div>
     </div>
     <div class="admin-grid">
       <section class="panel"><h2>Absen dengan QR</h2><p>Izinkan akses kamera dan arahkan kamera ke QR yang ditampilkan admin.</p>
