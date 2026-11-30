@@ -12,6 +12,22 @@ let qrLoading = false;
 let dashboardRefreshPending = false;
 let pendingParticipants = [];
 
+const kaabaCursor = document.querySelector('#kaaba-cursor');
+if (kaabaCursor && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  document.documentElement.classList.add('custom-cursor-enabled');
+  document.addEventListener('pointermove', (event) => {
+    const target = event.target instanceof Element ? event.target : null;
+    kaabaCursor.classList.toggle('is-over-text', Boolean(target && target.closest('input, textarea, [contenteditable="true"]')));
+    kaabaCursor.classList.add('is-visible');
+    kaabaCursor.style.transform = `translate3d(${event.clientX + 7}px, ${event.clientY + 6}px, 0)`;
+  }, { passive: true });
+  document.addEventListener('pointerdown', () => kaabaCursor.classList.add('is-pressed'));
+  document.addEventListener('pointerup', () => kaabaCursor.classList.remove('is-pressed'));
+  document.addEventListener('pointercancel', () => kaabaCursor.classList.remove('is-pressed'));
+  document.documentElement.addEventListener('pointerleave', () => kaabaCursor.classList.remove('is-visible', 'is-pressed'));
+  window.addEventListener('blur', () => kaabaCursor.classList.remove('is-visible', 'is-pressed'));
+}
+
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 }[character]));
