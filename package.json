@@ -1,0 +1,24 @@
+{
+  "name": "absen-pasukan-kebaikan-ramadhan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sistem absensi QR Pasukan Kebaikan Ramadhan At-Taqwa",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "admin:reset-pin": "node scripts/reset-admin-pin.js",
+    "db:migrate": "node scripts/migrate-sqlite-to-neon.js"
+  },
+  "engines": {
+    "node": "22.x"
+  },
+  "dependencies": {
+    "@vercel/functions": "^2.2.13",
+    "connect-pg-simple": "^10.0.0",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "jsqr": "^1.4.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
+  }
+}

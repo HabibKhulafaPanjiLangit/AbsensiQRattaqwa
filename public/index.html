@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#123c2d">
+  <title>Absensi Pasukan Kebaikan Ramadhan</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Beranda">
+        <span class="brand-mark">AT</span>
+        <span><strong>At-Taqwa</strong><small>Pasukan Kebaikan Ramadhan</small></span>
+      </a>
+      <span class="network-badge"><span></span> Akses online</span>
+    </header>
+
+    <section id="auth-view" class="auth-layout">
+      <div class="intro">
+        <p class="eyebrow">RAMADHAN · KEBAIKAN · KEBERSAMAAN</p>
+        <h1>Hadir untuk<br><em>menebar kebaikan.</em></h1>
+        <p class="intro-copy">Sistem absensi panitia Pasukan Kebaikan Ramadhan At-Taqwa.</p>
+        <div class="intro-note"><span>✦</span> Buka dari browser di HP atau komputer dengan koneksi internet.</div>
+      </div>
+      <div class="auth-card">
+        <div class="tabs">
+          <button class="tab active" data-tab="participant-login">Panitia</button>
+          <button class="tab" data-tab="admin-login">Admin</button>
+        </div>
+        <form id="participant-login" class="auth-form">
+          <h2>Selamat datang</h2><p>Gunakan username atau nama lengkap yang didaftarkan admin.</p>
+          <label>Username atau nama lengkap<input name="username" autocomplete="username" placeholder="Username atau nama panitia" required minlength="3"></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <button class="button primary full" type="submit">Masuk sebagai panitia</button>
+        </form>
+        <form id="admin-login" class="auth-form hidden">
+          <h2>Masuk admin</h2><p>Gunakan PIN admin untuk mengelola absensi.</p>
+          <label>PIN admin<input name="pin" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required></label>
+          <button class="button primary full" type="submit">Masuk ke dashboard</button>
+        </form>
+        <form id="admin-setup" class="auth-form hidden">
+          <h2>Buat PIN admin</h2><p>Setup satu kali. Simpan PIN dengan aman; PIN tidak dapat diubah dari aplikasi.</p>
+          <label>PIN baru (6–12 angka)<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{6,12}" minlength="6" maxlength="12" required></label>
+          <label>Ulangi PIN<input name="confirmPin" type="password" inputmode="numeric" required></label>
+          <button class="button primary full" type="submit">Buat akun admin</button>
+        </form>
+        <div id="auth-message" class="message" role="status"></div>
+      </div>
+    </section>
+
+    <section id="dashboard-view" class="hidden">
+      <div class="dashboard-head">
+        <div><p class="eyebrow">PASUKAN KEBAIKAN RAMADHAN</p><h1 id="dashboard-title">Dashboard</h1><p id="dashboard-subtitle" class="muted"></p></div>
+        <button id="logout-button" class="button outline">Keluar</button>
+      </div>
+      <div id="dashboard-content"></div>
+    </section>
+    <footer>At-Taqwa <span>·</span> Sistem Absensi Ramadhan</footer>
+  </main>
+  <script src="/vendor/jsQR.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
