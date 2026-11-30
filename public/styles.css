@@ -94,7 +94,7 @@ td { padding: 12px 8px; border-bottom: 1px solid #f0f2f0; }
 .toolbar select { width: auto; margin: 0; padding: 9px; font-size: 11px; }
 .summary-line { color: var(--muted); font-size: 11px; }
 .camera-frame { position: relative; overflow: hidden; min-height: 250px; display: grid; place-items: center; background: #12231d; border-radius: 13px; }
-.camera-frame video { width: 100%; max-height: 360px; object-fit: cover; }
+.camera-frame video { display: block; width: 100%; max-height: 360px; background: #000; object-fit: cover; }
 .camera-frame .qr-wait { color: white; }
 .scan-actions { display: flex; gap: 9px; margin-top: 12px; }
 .scan-actions .button { flex: 1; }

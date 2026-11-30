@@ -400,19 +400,51 @@ async function startCamera(alreadyAttended) {
     message.textContent = 'Browser ini tidak menyediakan akses kamera. Coba browser versi terbaru.';
     return;
   }
+  closeCamera();
+  message.textContent = '';
   try {
-    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    frame.innerHTML = '<video autoplay playsinline></video>';
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: 'environment' } },
+      audio: false
+    });
+    frame.innerHTML = '<video autoplay muted playsinline></video>';
     const video = frame.querySelector('video');
+    video.muted = true;
+    video.playsInline = true;
     video.srcObject = cameraStream;
+    await video.play();
+    await new Promise((resolve, reject) => {
+      const cleanup = () => {
+        clearTimeout(timeout);
+        video.removeEventListener('loadeddata', checkReady);
+        video.removeEventListener('resize', checkReady);
+      };
+      const checkReady = () => {
+        if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.videoWidth > 0) {
+          cleanup();
+          resolve();
+        }
+      };
+      const timeout = setTimeout(() => {
+        cleanup();
+        reject(new Error('Kamera aktif tetapi belum mengirim gambar. Tekan tombol kamera untuk mencoba lagi.'));
+      }, 8000);
+      video.addEventListener('loadeddata', checkReady);
+      video.addEventListener('resize', checkReady);
+      checkReady();
+    });
     document.querySelector('#start-camera').classList.add('hidden');
     document.querySelector('#stop-camera').classList.remove('hidden');
     scanning = true;
     scanFrame = requestAnimationFrame(() => scanLoop(video));
   } catch (error) {
+    closeCamera();
+    frame.innerHTML = '<span class="qr-wait">Kamera belum menampilkan gambar. Tekan tombol untuk mencoba lagi.</span>';
+    document.querySelector('#start-camera').classList.remove('hidden');
+    document.querySelector('#stop-camera').classList.add('hidden');
     message.textContent = error.name === 'NotAllowedError'
-      ? 'Izin kamera ditolak. Aktifkan izin kamera pada browser lalu coba lagi.'
-      : 'Kamera tidak dapat dibuka. Pastikan kamera tersedia dan izin kamera diaktifkan untuk situs ini.';
+      ? 'Izin kamera atau pemutaran video ditolak. Tekan Buka kamera & scan untuk mencoba lagi.'
+      : error.message || 'Kamera tidak dapat dibuka. Pastikan kamera tersedia dan izin kamera diaktifkan untuk situs ini.';
   }
 }
 
