@@ -47,9 +47,46 @@ body::after {
   transform: rotate(205deg);
   box-shadow: -72px -145px 0 -36px rgb(68 135 80 / 14%), -20px -310px 0 -55px rgb(111 166 106 / 17%);
 }
+.leaf-scene { position: fixed; z-index: 0; inset: 0; overflow: hidden; pointer-events: none; }
+.leaf {
+  position: absolute;
+  width: 52px;
+  aspect-ratio: .62;
+  background: linear-gradient(145deg, rgb(91 157 91 / 52%), rgb(157 197 124 / 24%));
+  clip-path: polygon(50% 0, 66% 13%, 82% 31%, 100% 50%, 82% 69%, 66% 87%, 50% 100%, 34% 87%, 18% 69%, 0 50%, 18% 31%, 34% 13%);
+  will-change: transform;
+  animation: leaf-drift 17s ease-in-out infinite;
+}
+.leaf::after {
+  position: absolute;
+  top: 10%;
+  left: 50%;
+  width: 1px;
+  height: 80%;
+  background: linear-gradient(180deg, transparent, rgb(38 104 54 / 34%), transparent);
+  content: '';
+}
+.leaf-sharp { opacity: .48; }
+.leaf-soft { opacity: .56; filter: blur(9px); }
+.leaf-1 { top: 12%; left: 7%; --leaf-angle: -24deg; --drift-x: 12px; --drift-y: -16px; animation-delay: -3s; }
+.leaf-2 { top: 22%; left: 23%; width: 74px; --leaf-angle: 38deg; --drift-x: -14px; --drift-y: 13px; animation-duration: 23s; animation-delay: -11s; }
+.leaf-3 { top: 8%; right: 18%; width: 42px; --leaf-angle: 62deg; --drift-x: -9px; --drift-y: -18px; animation-duration: 20s; animation-delay: -8s; }
+.leaf-4 { top: 30%; right: 6%; width: 86px; --leaf-angle: -48deg; --drift-x: 15px; --drift-y: 14px; animation-duration: 25s; animation-delay: -16s; }
+.leaf-5 { top: 48%; left: 3%; width: 64px; --leaf-angle: 19deg; --drift-x: -12px; --drift-y: -20px; animation-duration: 22s; animation-delay: -6s; }
+.leaf-6 { top: 59%; left: 30%; width: 48px; --leaf-angle: -62deg; --drift-x: 14px; --drift-y: 18px; animation-duration: 19s; animation-delay: -14s; }
+.leaf-7 { top: 52%; right: 26%; width: 58px; --leaf-angle: 42deg; --drift-x: -16px; --drift-y: -12px; animation-duration: 24s; animation-delay: -2s; }
+.leaf-8 { top: 70%; right: 8%; width: 90px; --leaf-angle: -18deg; --drift-x: 10px; --drift-y: 17px; animation-duration: 26s; animation-delay: -19s; }
+.leaf-9 { bottom: 8%; left: 18%; width: 44px; --leaf-angle: 70deg; --drift-x: -12px; --drift-y: 12px; animation-duration: 18s; animation-delay: -9s; }
+.leaf-10 { bottom: 14%; left: 47%; width: 76px; --leaf-angle: -34deg; --drift-x: 16px; --drift-y: -14px; animation-duration: 27s; animation-delay: -22s; }
+.leaf-11 { bottom: 9%; right: 34%; width: 50px; --leaf-angle: 24deg; --drift-x: -10px; --drift-y: -18px; animation-duration: 21s; animation-delay: -5s; }
+.leaf-12 { top: 4%; left: 48%; width: 68px; --leaf-angle: -55deg; --drift-x: 13px; --drift-y: 12px; animation-duration: 24s; animation-delay: -13s; }
+@keyframes leaf-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--leaf-angle)); }
+  50% { transform: translate3d(var(--drift-x), var(--drift-y), 0) rotate(calc(var(--leaf-angle) + 11deg)); }
+}
 button, input, select { font: inherit; }
 button { cursor: pointer; }
-.shell { max-width: 1160px; min-height: 100vh; margin: auto; padding: 28px 42px 18px; display: flex; flex-direction: column; }
+.shell { position: relative; z-index: 1; max-width: 1160px; min-height: 100vh; margin: auto; padding: 28px 42px 18px; display: flex; flex-direction: column; }
 .topbar { display: flex; align-items: center; justify-content: space-between; }
 .brand { display: flex; align-items: center; gap: 13px; color: var(--green); text-decoration: none; }
 .brand-mark { position: relative; flex: 0 0 48px; width: 48px; height: 48px; overflow: hidden; background: #fff; border: 1px solid rgb(21 95 73 / 10%); border-radius: 15px; box-shadow: 0 7px 18px rgb(28 82 54 / 10%); }
@@ -139,6 +176,9 @@ footer span { color: var(--gold); padding: 0 5px; }
 
 @media (max-width: 760px) {
   .shell { padding: 20px 18px 14px; }
+  .leaf { width: 42px; }
+  .leaf-soft { filter: blur(7px); }
+  .leaf-2, .leaf-6, .leaf-10 { display: none; }
   .auth-layout { grid-template-columns: 1fr; gap: 26px; padding: 48px 0; }
   .brand { gap: 10px; }
   .brand-mark { flex-basis: 44px; width: 44px; height: 44px; }
@@ -164,4 +204,5 @@ footer span { color: var(--gold); padding: 0 5px; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+  .leaf { animation: none; }
 }
