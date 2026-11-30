@@ -227,15 +227,24 @@ async function loadRecords() {
   const result = await api(`/api/admin/records?period=${period}`);
   document.querySelector('#record-summary').textContent = `${result.start} – ${result.end} · ${result.percentage}%`;
   const target = document.querySelector('#record-table');
-  if (!result.rows.length) {
-    target.innerHTML = '<div class="empty">Belum ada absensi pada periode ini.</div>';
-    return;
-  }
-  target.innerHTML = `<table><thead><tr><th>Nama</th><th>Divisi</th><th>Tanggal</th><th>Waktu</th><th></th></tr></thead><tbody>${result.rows.map((row) => `
+  const periodLabel = period === 'week' ? 'Minggu ini' : period === 'month' ? 'Bulan ini' : 'Hari ini';
+  const totalsTable = result.participantTotals.length ? `<table><thead><tr><th>Nama panitia</th><th>Divisi</th><th>Jumlah hadir</th></tr></thead><tbody>${result.participantTotals.map((person) => `
+    <tr><td><span class="person-name">${escapeHtml(person.name)}</span><span class="person-sub">@${escapeHtml(person.username)}</span></td>
+    <td>${escapeHtml(person.division)}</td><td><span class="attendance-count">${person.attendance_count} kali</span></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Belum ada data panitia.</div>';
+  const detailTable = result.rows.length ? `<table><thead><tr><th>Nama</th><th>Divisi</th><th>Tanggal</th><th>Waktu</th><th></th></tr></thead><tbody>${result.rows.map((row) => `
     <tr><td><span class="person-name">${escapeHtml(row.name)}</span><span class="person-sub">@${escapeHtml(row.username)}</span></td>
     <td>${escapeHtml(row.division)}</td><td>${escapeHtml(row.attendance_date)}</td>
     <td>${new Date(row.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</td>
-    <td><button class="button danger small" data-delete-record="${row.id}">Hapus</button></td></tr>`).join('')}</tbody></table>`;
+    <td><button class="button danger small" data-delete-record="${row.id}">Hapus</button></td></tr>`).join('')}</tbody></table>` : '<div class="empty">Belum ada absensi pada periode ini.</div>';
+  target.innerHTML = `
+    <section class="attendance-summary">
+      <h3>Jumlah hadir per panitia <span>· ${periodLabel}</span></h3>
+      ${totalsTable}
+    </section>
+    <section class="attendance-details">
+      <h3>Detail absensi</h3>
+      ${detailTable}
+    </section>`;
   target.querySelectorAll('[data-delete-record]').forEach((button) => button.addEventListener('click', async () => {
     if (!confirm('Hapus catatan absensi ini?')) return;
     await api(`/api/admin/records/${button.dataset.deleteRecord}`, { method: 'DELETE' });

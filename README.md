@@ -61,6 +61,6 @@ Pada Android, unduh `http://ALAMAT-IP-KOMPUTER:4317/at-taqwa-root.cer`, pasang s
 - Panitia melihat persentase dan riwayat kehadiran serta memindai QR dengan kamera.
 - Satu QR aktif hanya menerima satu kali absensi, lalu token berubah otomatis. Dashboard admin memeriksa perubahan QR setiap detik.
 - Setiap panitia hanya dapat absen sekali per tanggal server.
-- Admin melihat rekap harian, mingguan, dan bulanan; catatan, akun panitia, atau seluruh data dapat dihapus dari dashboard.
+- Admin melihat rekap harian, mingguan, dan bulanan dengan jumlah hadir per panitia serta detail catatan absensi; catatan, akun panitia, atau seluruh data dapat dihapus dari dashboard.
 
 Saat menggunakan Vercel, jalankan `npm run admin:reset-pin` dari komputer dengan `DATABASE_URL` Neon yang sama untuk mereset PIN admin.

@@ -406,10 +406,28 @@ app.get('/api/admin/records', requireRole('admin'), async (request, response) =>
     WHERE a.attendance_date BETWEEN ? AND ?
     ORDER BY a.attendance_date DESC, a.created_at DESC
   `, [start, end]);
+  const participantTotals = await database.all(`
+    SELECT p.id, p.name, p.username, p.division, COUNT(a.id) AS attendance_count
+    FROM participants p
+    LEFT JOIN attendance a
+      ON a.participant_id = p.id AND a.attendance_date BETWEEN ? AND ?
+    GROUP BY p.id, p.name, p.username, p.division
+    ORDER BY LOWER(p.name)
+  `, [start, end]);
   const total = Number((await database.get('SELECT COUNT(*) AS count FROM participants')).count);
   const days = Math.max(1, Math.round((new Date(`${end}T00:00:00`) - new Date(`${start}T00:00:00`)) / 86400000) + 1);
   const percentage = total && days ? Math.round((rows.length / (total * days)) * 100) : 0;
-  response.json({ start, end, rows, total, percentage });
+  response.json({
+    start,
+    end,
+    rows,
+    participantTotals: participantTotals.map((participant) => ({
+      ...participant,
+      attendance_count: Number(participant.attendance_count)
+    })),
+    total,
+    percentage
+  });
 });
 
 app.delete('/api/admin/records/:id', requireRole('admin'), async (request, response) => {
