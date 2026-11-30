@@ -468,7 +468,7 @@ function scanLoop(video) {
         return;
       }
     } catch (error) {
-      document.querySelector('#scan-message').textContent = 'QR bukan QR absensi At-Taqwa.';
+      document.querySelector('#scan-message').textContent = 'QR bukan QR absensi At-Taqwa Muhammadiyah Jawa Tengah.';
     }
   }
   scanFrame = requestAnimationFrame(() => scanLoop(video));

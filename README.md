@@ -1,4 +1,4 @@
-# Absensi Pasukan Kebaikan Ramadhan At-Taqwa
+# Absensi QR At-Taqwa Muhammadiyah Jawa Tengah
 
 Aplikasi absensi QR untuk admin dan panitia. Aplikasi dapat dijalankan secara lokal dengan SQLite atau di-deploy ke Vercel dengan database PostgreSQL Neon. Pada deployment Vercel, data tersimpan di Neon dan dapat diakses melalui internet.
 

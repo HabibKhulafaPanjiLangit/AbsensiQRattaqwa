@@ -2,7 +2,7 @@
   "name": "absen-pasukan-kebaikan-ramadhan",
   "version": "1.0.0",
   "private": true,
-  "description": "Sistem absensi QR Pasukan Kebaikan Ramadhan At-Taqwa",
+  "description": "Sistem absensi QR At-Taqwa Muhammadiyah Jawa Tengah",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
