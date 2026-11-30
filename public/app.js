@@ -15,17 +15,32 @@ let pendingParticipants = [];
 const kaabaCursor = document.querySelector('#kaaba-cursor');
 if (kaabaCursor && window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
   document.documentElement.classList.add('custom-cursor-enabled');
+  let cursorX = 0;
+  let cursorY = 0;
+  let cursorFrame = 0;
+  const hideKaabaCursor = () => {
+    if (cursorFrame) cancelAnimationFrame(cursorFrame);
+    cursorFrame = 0;
+    kaabaCursor.classList.remove('is-visible', 'is-pressed');
+  };
   document.addEventListener('pointermove', (event) => {
     const target = event.target instanceof Element ? event.target : null;
     kaabaCursor.classList.toggle('is-over-text', Boolean(target && target.closest('input, textarea, [contenteditable="true"]')));
     kaabaCursor.classList.add('is-visible');
-    kaabaCursor.style.transform = `translate3d(${event.clientX + 7}px, ${event.clientY + 6}px, 0)`;
+    cursorX = event.clientX + 7;
+    cursorY = event.clientY + 6;
+    if (!cursorFrame) {
+      cursorFrame = requestAnimationFrame(() => {
+        kaabaCursor.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
+        cursorFrame = 0;
+      });
+    }
   }, { passive: true });
   document.addEventListener('pointerdown', () => kaabaCursor.classList.add('is-pressed'));
   document.addEventListener('pointerup', () => kaabaCursor.classList.remove('is-pressed'));
   document.addEventListener('pointercancel', () => kaabaCursor.classList.remove('is-pressed'));
-  document.documentElement.addEventListener('pointerleave', () => kaabaCursor.classList.remove('is-visible', 'is-pressed'));
-  window.addEventListener('blur', () => kaabaCursor.classList.remove('is-visible', 'is-pressed'));
+  document.documentElement.addEventListener('pointerleave', hideKaabaCursor);
+  window.addEventListener('blur', hideKaabaCursor);
 }
 
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
