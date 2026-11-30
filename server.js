@@ -4,7 +4,6 @@ const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
 const https = require('node:https');
-const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const database = require('./database');
 
@@ -309,6 +308,7 @@ app.get('/api/admin/participants', requireRole('admin'), async (request, respons
 });
 
 app.get('/api/admin/participants/credentials.pdf', requireRole('admin'), async (request, response, next) => {
+  const PDFDocument = require('pdfkit');
   const participants = await database.all(`
     SELECT name, division, username, must_change_password
     FROM participants
