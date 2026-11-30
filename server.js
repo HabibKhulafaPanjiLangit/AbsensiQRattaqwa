@@ -4,6 +4,7 @@ const path = require('node:path');
 const express = require('express');
 const session = require('express-session');
 const https = require('node:https');
+const PDFDocument = require('pdfkit');
 const QRCode = require('qrcode');
 const database = require('./database');
 
@@ -305,6 +306,101 @@ app.get('/api/admin/participants', requireRole('admin'), async (request, respons
     ...participant,
     attendance_count: Number(participant.attendance_count)
   })));
+});
+
+app.get('/api/admin/participants/credentials.pdf', requireRole('admin'), async (request, response, next) => {
+  const participants = await database.all(`
+    SELECT name, division, username, must_change_password
+    FROM participants
+    ORDER BY LOWER(name)
+  `);
+  const document = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
+  document.on('error', (error) => {
+    if (response.headersSent) response.destroy(error);
+    else next(error);
+  });
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.setHeader('Content-Type', 'application/pdf');
+  response.setHeader('Content-Disposition', `attachment; filename="akun-panitia-at-taqwa-${localDate()}.pdf"`);
+  document.pipe(response);
+
+  const margin = 36;
+  const tableWidth = document.page.width - (margin * 2);
+  const columns = [
+    { title: 'Nama panitia', fraction: .22 },
+    { title: 'Divisi', fraction: .17 },
+    { title: 'Username', fraction: .18 },
+    { title: 'Password awal', fraction: .18 },
+    { title: 'Status password', fraction: .25 }
+  ];
+  const columnWidths = columns.map((column) => tableWidth * column.fraction);
+
+  document.font('Helvetica-Bold').fontSize(18).fillColor('#155f49').text('Daftar Akun Panitia');
+  document.font('Helvetica').fontSize(10).fillColor('#20392e')
+    .text('At-Taqwa Muhammadiyah Jawa Tengah');
+  document.moveDown(.4);
+  document.fontSize(9).fillColor('#53645b')
+    .text(`Password awal: ${initialParticipantPassword}. Panitia wajib menggantinya setelah login pertama.`);
+  document.text('Password yang sudah diganti tidak dapat dipulihkan dan tidak ditampilkan dalam PDF.');
+  document.text('Simpan PDF ini dengan aman dan bagikan hanya kepada panitia yang bersangkutan.');
+
+  let y = document.y + 16;
+  const drawTableHeader = () => {
+    document.rect(margin, y, tableWidth, 26).fill('#e7f2e9');
+    let x = margin;
+    columns.forEach((column, index) => {
+      document.font('Helvetica-Bold').fontSize(9).fillColor('#155f49')
+        .text(column.title, x + 8, y + 8, { width: columnWidths[index] - 16 });
+      x += columnWidths[index];
+    });
+    y += 26;
+  };
+  drawTableHeader();
+
+  if (!participants.length) {
+    document.font('Helvetica').fontSize(10).fillColor('#718177')
+      .text('Belum ada data panitia.', margin, y + 10);
+    document.end();
+    return;
+  }
+
+  const rowHeight = 42;
+  participants.forEach((participant, index) => {
+    if (y + rowHeight > document.page.height - margin) {
+      document.addPage();
+      document.font('Helvetica-Bold').fontSize(12).fillColor('#155f49')
+        .text('Daftar Akun Panitia - Lanjutan', margin, margin);
+      y = document.y + 12;
+      drawTableHeader();
+    }
+
+    const requiresPasswordChange = Boolean(participant.must_change_password);
+    const values = [
+      participant.name,
+      participant.division,
+      participant.username,
+      requiresPasswordChange ? initialParticipantPassword : 'Tidak tersedia',
+      requiresPasswordChange ? 'Wajib ganti setelah login' : 'Sudah diganti'
+    ];
+    document.rect(margin, y, tableWidth, rowHeight)
+      .fill(index % 2 ? '#f7faf7' : '#ffffff');
+    document.moveTo(margin, y + rowHeight).lineTo(margin + tableWidth, y + rowHeight)
+      .lineWidth(.5).strokeColor('#e3ebe3').stroke();
+    let x = margin;
+    values.forEach((value, cellIndex) => {
+      document.font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
+        .fontSize(9).fillColor('#20392e')
+        .text(String(value), x + 8, y + 8, {
+          width: columnWidths[cellIndex] - 16,
+          height: rowHeight - 12,
+          ellipsis: true
+        });
+      x += columnWidths[cellIndex];
+    });
+    y += rowHeight;
+  });
+
+  document.end();
 });
 
 app.post('/api/admin/participants', requireRole('admin'), async (request, response) => {

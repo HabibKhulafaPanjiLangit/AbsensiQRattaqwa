@@ -130,8 +130,9 @@ async function renderAdmin() {
       </div>
       <div>
         <section class="panel">
-          <div class="toolbar"><div><h2>Daftar panitia</h2><p>Data panitia dan total absensi.</p></div><button id="delete-all" class="button danger small">Hapus semua data</button></div>
+          <div class="toolbar"><div><h2>Daftar panitia</h2><p>Data panitia dan total absensi.</p></div><div class="panel-actions"><a class="button outline small" href="/api/admin/participants/credentials.pdf" download>Unduh kredensial PDF</a><button id="delete-all" class="button danger small">Hapus semua data</button></div></div>
           <div class="table-wrap" id="participant-table"></div>
+          <p>PDF memuat username dan password awal <strong>attaqwajateng</strong> untuk akun yang belum menggantinya. Password wajib diganti setelah login pertama; password yang sudah diganti tidak dapat dipulihkan.</p>
         </section>
         <section class="panel">
           <h2>Rekap absensi</h2><p>Ringkasan kehadiran harian, mingguan, atau bulanan.</p>

@@ -58,6 +58,7 @@ Pada Android, unduh `http://ALAMAT-IP-KOMPUTER:4317/at-taqwa-root.cer`, pasang s
 - Admin membuat satu PIN saat setup pertama; PIN dapat direset dari komputer dengan `npm run admin:reset-pin`.
 - Admin menambahkan panitia satu per satu atau secara massal beserta divisinya.
 - Username dibuat otomatis dari nama; akun baru menggunakan password awal `attaqwajateng` dan wajib menggantinya saat login pertama.
+- Admin dapat mengunduh PDF berisi nama, divisi, username, dan password awal untuk akun yang belum menggantinya. Password yang sudah diganti tidak dapat dipulihkan atau diekspor.
 - Panitia melihat persentase dan riwayat kehadiran serta memindai QR dengan kamera.
 - Satu QR aktif hanya menerima satu kali absensi, lalu token berubah otomatis. Dashboard admin memeriksa perubahan QR setiap detik.
 - Setiap panitia hanya dapat absen sekali per tanggal server.

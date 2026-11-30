@@ -169,6 +169,8 @@ td { padding: 12px 8px; border-bottom: 1px solid #f0f2f0; }
 .person-name { color: var(--ink); font-weight: 700; }
 .person-sub { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
+.panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
+.panel-actions .button { white-space: nowrap; }
 .toolbar select { width: auto; margin: 0; padding: 9px; font-size: 11px; }
 .summary-line { color: var(--muted); font-size: 11px; }
 .attendance-summary, .attendance-details { margin-bottom: 18px; }
