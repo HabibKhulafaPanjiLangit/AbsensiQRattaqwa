@@ -136,7 +136,16 @@ async function renderAdmin() {
         </section>
         <section class="panel">
           <h2>Rekap absensi</h2><p>Ringkasan kehadiran harian, mingguan, atau bulanan.</p>
-          <div class="toolbar"><select id="record-period" aria-label="Periode rekap"><option value="day">Hari ini</option><option value="week">Minggu ini</option><option value="month">Bulan ini</option></select><span class="summary-line" id="record-summary"></span></div>
+          <div class="toolbar record-toolbar">
+            <select id="record-period" aria-label="Periode rekap"><option value="day">Hari ini</option><option value="week">Minggu ini</option><option value="month">Bulan ini</option></select>
+            <span class="summary-line" id="record-summary"></span>
+            <div class="record-export-actions">
+              <button id="export-record-pdf" class="button outline small" type="button" disabled>Unduh PDF</button>
+              <button id="export-record-xlsx" class="button outline small" type="button" disabled>Unduh Excel</button>
+            </div>
+          </div>
+          <p class="record-export-hint">Ekspor tersedia untuk rekap mingguan dan bulanan.</p>
+          <div class="message record-export-message" id="record-export-message" role="status" aria-live="polite"></div>
           <div class="table-wrap" id="record-table"></div>
         </section>
       </div>
@@ -159,6 +168,9 @@ async function renderAdmin() {
   document.querySelector('#save-participants').addEventListener('click', savePendingParticipants);
   document.querySelector('#delete-all').addEventListener('click', deleteAllData);
   document.querySelector('#record-period').addEventListener('change', loadRecords);
+  document.querySelector('#export-record-pdf').addEventListener('click', () => exportRecords('pdf'));
+  document.querySelector('#export-record-xlsx').addEventListener('click', () => exportRecords('xlsx'));
+  updateRecordExportButtons();
   renderPendingParticipants();
   await Promise.all([loadAdminSummary(), loadQr(), loadParticipants(), loadRecords()]);
   qrPoll = setInterval(() => loadQr().catch((error) => {
@@ -225,6 +237,7 @@ async function loadParticipants() {
 
 async function loadRecords() {
   const period = document.querySelector('#record-period').value;
+  updateRecordExportButtons();
   const result = await api(`/api/admin/records?period=${period}`);
   document.querySelector('#record-summary').textContent = `${result.start} – ${result.end} · ${result.percentage}%`;
   const target = document.querySelector('#record-table');
@@ -251,6 +264,56 @@ async function loadRecords() {
     await api(`/api/admin/records/${button.dataset.deleteRecord}`, { method: 'DELETE' });
     await Promise.all([loadRecords(), loadAdminSummary(), loadParticipants()]);
   }));
+}
+
+function updateRecordExportButtons(isExporting = false) {
+  const canExport = ['week', 'month'].includes(document.querySelector('#record-period').value);
+  document.querySelector('#export-record-pdf').disabled = !canExport || isExporting;
+  document.querySelector('#export-record-xlsx').disabled = !canExport || isExporting;
+}
+
+async function exportRecords(format) {
+  const period = document.querySelector('#record-period').value;
+  if (!['week', 'month'].includes(period)) return;
+
+  const status = document.querySelector('#record-export-message');
+  status.textContent = '';
+  status.classList.remove('success');
+  updateRecordExportButtons(true);
+
+  try {
+    const response = await fetch(`/api/admin/records/export.${format}?period=${encodeURIComponent(period)}`);
+    if (!response.ok) {
+      let result = {};
+      try {
+        result = await response.json();
+      } catch {
+        throw new Error('Gagal mengunduh file rekap.');
+      }
+      throw new Error(result.error || 'Gagal mengunduh file rekap.');
+    }
+
+    const blob = await response.blob();
+    const disposition = response.headers.get('Content-Disposition') || '';
+    const filenameMatch = /filename="([^"]+)"/i.exec(disposition);
+    const filename = filenameMatch
+      ? filenameMatch[1]
+      : `rekap-absensi-${period}.${format}`;
+    const downloadUrl = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(downloadUrl), 1000);
+    status.textContent = 'File rekap berhasil diunduh.';
+    status.classList.add('success');
+  } catch (error) {
+    status.textContent = error instanceof Error ? error.message : 'Gagal mengunduh file rekap.';
+  } finally {
+    updateRecordExportButtons();
+  }
 }
 
 function addPendingParticipant(event) {

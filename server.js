@@ -481,8 +481,7 @@ app.delete('/api/admin/participants/:id', requireRole('admin'), async (request, 
   response.json({ ok: true });
 });
 
-app.get('/api/admin/records', requireRole('admin'), async (request, response) => {
-  const period = String(request.query.period || 'day');
+const buildAttendanceReport = async (period) => {
   const today = localDate();
   let start;
   let end = today;
@@ -513,7 +512,7 @@ app.get('/api/admin/records', requireRole('admin'), async (request, response) =>
   const total = Number((await database.get('SELECT COUNT(*) AS count FROM participants')).count);
   const days = Math.max(1, Math.round((new Date(`${end}T00:00:00`) - new Date(`${start}T00:00:00`)) / 86400000) + 1);
   const percentage = total && days ? Math.round((rows.length / (total * days)) * 100) : 0;
-  response.json({
+  return {
     start,
     end,
     rows,
@@ -523,7 +522,227 @@ app.get('/api/admin/records', requireRole('admin'), async (request, response) =>
     })),
     total,
     percentage
+  };
+};
+
+app.get('/api/admin/records', requireRole('admin'), async (request, response) => {
+  const period = String(request.query.period || 'day');
+  if (!['day', 'week', 'month'].includes(period)) {
+    return response.status(400).json({ error: 'Periode rekap tidak valid.' });
+  }
+  response.json(await buildAttendanceReport(period));
+});
+
+app.get('/api/admin/records/export.pdf', requireRole('admin'), async (request, response, next) => {
+  const period = String(request.query.period || '');
+  if (!['week', 'month'].includes(period)) {
+    return response.status(400).json({ error: 'Ekspor hanya tersedia untuk rekap mingguan atau bulanan.' });
+  }
+
+  const report = await buildAttendanceReport(period);
+  const PDFDocument = require('pdfkit');
+  const periodLabel = period === 'week' ? 'Mingguan' : 'Bulanan';
+  const document = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 36 });
+  document.on('error', (error) => {
+    if (response.headersSent) response.destroy(error);
+    else next(error);
   });
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.setHeader('Content-Type', 'application/pdf');
+  response.setHeader(
+    'Content-Disposition',
+    `attachment; filename="rekap-absensi-${period}-${report.start}-${report.end}.pdf"`
+  );
+  document.pipe(response);
+
+  const margin = 36;
+  const tableWidth = document.page.width - (margin * 2);
+  const pageBottom = document.page.height - margin;
+  let y;
+
+  document.font('Helvetica-Bold').fontSize(18).fillColor('#155f49')
+    .text(`Rekap Absensi ${periodLabel}`);
+  document.font('Helvetica').fontSize(10).fillColor('#20392e')
+    .text('At-Taqwa Muhammadiyah Jawa Tengah');
+  document.fontSize(9).fillColor('#53645b')
+    .text(`Periode: ${report.start} s.d. ${report.end}`);
+  document.text(`Jumlah panitia: ${report.total} · Persentase kehadiran: ${report.percentage}%`);
+  y = document.y + 16;
+
+  const drawTable = (title, columns, rows) => {
+    const columnWidths = columns.map((column) => tableWidth * column.fraction);
+    const headerHeight = 26;
+    const rowHeight = 34;
+    const drawHeader = () => {
+      document.rect(margin, y, tableWidth, headerHeight).fill('#e7f2e9');
+      let x = margin;
+      columns.forEach((column, index) => {
+        document.font('Helvetica-Bold').fontSize(9).fillColor('#155f49')
+          .text(column.title, x + 8, y + 8, { width: columnWidths[index] - 16 });
+        x += columnWidths[index];
+      });
+      y += headerHeight;
+    };
+    const drawSectionTitle = (text) => {
+      document.font('Helvetica-Bold').fontSize(12).fillColor('#155f49')
+        .text(text, margin, y);
+      y = document.y + 8;
+    };
+
+    if (y + 42 > pageBottom) {
+      document.addPage();
+      y = margin;
+    }
+    drawSectionTitle(title);
+    drawHeader();
+
+    const tableRows = rows.length ? rows : [['Belum ada data.', ...columns.slice(1).map(() => '')]];
+    tableRows.forEach((values, rowIndex) => {
+      if (y + rowHeight > pageBottom) {
+        document.addPage();
+        y = margin;
+        drawSectionTitle(`${title} - Lanjutan`);
+        drawHeader();
+      }
+
+      document.rect(margin, y, tableWidth, rowHeight)
+        .fill(rowIndex % 2 ? '#f7faf7' : '#ffffff');
+      document.moveTo(margin, y + rowHeight).lineTo(margin + tableWidth, y + rowHeight)
+        .lineWidth(.5).strokeColor('#e3ebe3').stroke();
+      let x = margin;
+      values.forEach((value, cellIndex) => {
+        document.font(cellIndex === 0 ? 'Helvetica-Bold' : 'Helvetica')
+          .fontSize(9).fillColor('#20392e')
+          .text(String(value), x + 8, y + 8, {
+            width: columnWidths[cellIndex] - 16,
+            height: rowHeight - 12,
+            ellipsis: true
+          });
+        x += columnWidths[cellIndex];
+      });
+      y += rowHeight;
+    });
+    y += 16;
+  };
+
+  drawTable('Jumlah hadir per panitia', [
+    { title: 'Nama panitia', fraction: .28 },
+    { title: 'Username', fraction: .22 },
+    { title: 'Divisi', fraction: .28 },
+    { title: 'Jumlah hadir', fraction: .22 }
+  ], report.participantTotals.map((participant) => [
+    participant.name,
+    participant.username,
+    participant.division,
+    `${participant.attendance_count} kali`
+  ]));
+
+  drawTable('Detail absensi', [
+    { title: 'Nama panitia', fraction: .25 },
+    { title: 'Username', fraction: .2 },
+    { title: 'Divisi', fraction: .25 },
+    { title: 'Tanggal', fraction: .17 },
+    { title: 'Waktu', fraction: .13 }
+  ], report.rows.map((row) => [
+    row.name,
+    row.username,
+    row.division,
+    row.attendance_date,
+    new Date(row.created_at).toLocaleTimeString('id-ID', {
+      timeZone: applicationTimeZone,
+      hour: '2-digit',
+      minute: '2-digit'
+    })
+  ]));
+
+  document.end();
+});
+
+app.get('/api/admin/records/export.xlsx', requireRole('admin'), async (request, response) => {
+  const period = String(request.query.period || '');
+  if (!['week', 'month'].includes(period)) {
+    return response.status(400).json({ error: 'Ekspor hanya tersedia untuk rekap mingguan atau bulanan.' });
+  }
+
+  const report = await buildAttendanceReport(period);
+  const ExcelJS = require('exceljs');
+  const periodLabel = period === 'week' ? 'Mingguan' : 'Bulanan';
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'At-Taqwa Muhammadiyah Jawa Tengah';
+  workbook.created = new Date();
+
+  const summarySheet = workbook.addWorksheet('Ringkasan');
+  summarySheet.addRow([`Rekap Absensi ${periodLabel}`]);
+  summarySheet.mergeCells('A1:D1');
+  summarySheet.addRow([`Periode: ${report.start} s.d. ${report.end}`]);
+  summarySheet.addRow([`Jumlah panitia: ${report.total}`]);
+  summarySheet.addRow([`Persentase kehadiran: ${report.percentage}%`]);
+  summarySheet.addRow([]);
+  summarySheet.addRow(['Nama panitia', 'Username', 'Divisi', 'Jumlah hadir']);
+  report.participantTotals.forEach((participant) => {
+    summarySheet.addRow([
+      participant.name,
+      participant.username,
+      participant.division,
+      participant.attendance_count
+    ]);
+  });
+  summarySheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF155F49' } };
+  summarySheet.getRow(6).font = { bold: true, color: { argb: 'FF155F49' } };
+  summarySheet.getRow(6).fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFE7F2E9' }
+  };
+  summarySheet.getColumn(1).width = 28;
+  summarySheet.getColumn(2).width = 22;
+  summarySheet.getColumn(3).width = 24;
+  summarySheet.getColumn(4).width = 18;
+  summarySheet.autoFilter = `A6:D${Math.max(6, summarySheet.rowCount)}`;
+  summarySheet.views = [{ state: 'frozen', ySplit: 6 }];
+
+  const detailSheet = workbook.addWorksheet('Detail Absensi');
+  detailSheet.addRow([`Rekap Absensi ${periodLabel}`]);
+  detailSheet.mergeCells('A1:E1');
+  detailSheet.addRow([`Periode: ${report.start} s.d. ${report.end}`]);
+  detailSheet.addRow([]);
+  detailSheet.addRow(['Nama panitia', 'Username', 'Divisi', 'Tanggal', 'Waktu']);
+  report.rows.forEach((row) => {
+    detailSheet.addRow([
+      row.name,
+      row.username,
+      row.division,
+      row.attendance_date,
+      new Date(row.created_at).toLocaleTimeString('id-ID', {
+        timeZone: applicationTimeZone,
+        hour: '2-digit',
+        minute: '2-digit'
+      })
+    ]);
+  });
+  detailSheet.getRow(1).font = { bold: true, size: 16, color: { argb: 'FF155F49' } };
+  detailSheet.getRow(4).font = { bold: true, color: { argb: 'FF155F49' } };
+  detailSheet.getRow(4).fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FFE7F2E9' }
+  };
+  detailSheet.getColumn(1).width = 28;
+  detailSheet.getColumn(2).width = 22;
+  detailSheet.getColumn(3).width = 24;
+  detailSheet.getColumn(4).width = 16;
+  detailSheet.getColumn(5).width = 14;
+  detailSheet.autoFilter = `A4:E${Math.max(4, detailSheet.rowCount)}`;
+  detailSheet.views = [{ state: 'frozen', ySplit: 4 }];
+
+  const file = await workbook.xlsx.writeBuffer();
+  response.setHeader('Cache-Control', 'private, no-store');
+  response.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  response.setHeader(
+    'Content-Disposition',
+    `attachment; filename="rekap-absensi-${period}-${report.start}-${report.end}.xlsx"`
+  );
+  response.end(Buffer.from(file));
 });
 
 app.delete('/api/admin/records/:id', requireRole('admin'), async (request, response) => {

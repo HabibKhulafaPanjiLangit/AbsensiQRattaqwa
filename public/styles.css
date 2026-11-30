@@ -169,6 +169,11 @@ td { padding: 12px 8px; border-bottom: 1px solid #f0f2f0; }
 .person-name { color: var(--ink); font-weight: 700; }
 .person-sub { display: block; margin-top: 3px; color: var(--muted); font-size: 10px; }
 .toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0; }
+.record-toolbar { flex-wrap: wrap; justify-content: flex-start; }
+.record-export-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-left: auto; }
+.record-export-hint { margin-top: 0; }
+.record-export-message { min-height: 0; margin: 0 0 12px; }
+.record-export-message:empty { display: none; }
 .panel-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; }
 .panel-actions .button { white-space: nowrap; }
 .toolbar select { width: auto; margin: 0; padding: 9px; font-size: 11px; }
@@ -213,6 +218,7 @@ footer .footer-brand span { color: var(--gold); padding: 0 5px; }
   .stat-card strong { font-size: 24px; }
   .stat-card span { font-size: 10px; }
   .admin-grid { grid-template-columns: 1fr; }
+  .record-export-actions { margin-left: 0; }
   .participant-entry { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .participant-entry button { grid-column: 1 / -1; }
   .pending-row { grid-template-columns: minmax(0, 1fr) minmax(0, .7fr) auto; }
